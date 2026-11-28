@@ -47,7 +47,6 @@ Formát chýb **nie je jednotný**. Appka sa má rozhodovať podľa HTTP status 
 | Chýba `Api-Key` | `401` | `{"error": "Missing API key"}` |
 | Neplatný alebo expirovaný kľúč | `403` | `{"status": "error", "message": "Invalid API key", "id": null}` |
 | IP adresa je zablokovaná | `403` | text `Access forbidden.` (nie JSON), platí pre všetky endpointy |
-| Záznam s daným `{id}` neexistuje | `404` | **HTML stránka**, nie JSON |
 | Záznam existuje, ale nie je schválený | `200` | `[]` (prázdne JSON pole) |
 | `nearby` bez súradníc | `400` | `{"status": "error", "error": "Missing coordinates"}` |
 | `nearby` s neplatnými súradnicami alebo polomerom (text, mimo rozsahu, polomer ≤ 0) | `400` | `{"status": "error", "error": "Invalid coordinates"}` / `"Invalid radius"` |
@@ -62,7 +61,6 @@ Formát chýb **nie je jednotný**. Appka sa má rozhodovať podľa HTTP status 
 | Fotku sa nepodarilo nahrať (prerušený prenos) | `400` | `{"status": "error", "code": "photo_upload_failed", "message": "…", "id": null}` |
 | Celý request (všetky fotky spolu) je väčší ako limit servera | `413` | `{"status": "error", "code": "request_too_large", "message": "Request is too large (max 8 MB in total)…", "id": null}` |
 | Viac ako 5 fotiek k hríbiku alebo komentáru | `422` | `{"status": "error", "code": "too_many_photos", "message": "Too many photos (max 5).", "id": null}` |
-| Neočakávaná chyba servera | `500` | HTML stránka |
 
 Pole `code` (ak je v odpovedi) je stabilný identifikátor chyby, podľa ktorého môže appka zobraziť vlastnú, preloženú hlášku. Text v `message` sa môže meniť.
 

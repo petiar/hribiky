@@ -75,7 +75,7 @@ Detail hríbika vrátane schválených komentárov.
 
 - `200 OK` s objektom `Mushroom` a navyše poľom `comments`, ak je hríbik schválený.
 - `200 OK` s telom `[]` (prázdne **pole**, nie objekt), ak hríbik existuje, ale nie je schválený.
-- `404 Not Found` s **HTML** telom, ak hríbik neexistuje.
+- `404 Not Found` s JSON telom `{"status": "error", "code": "not_found", "message": "Not found."}`, ak hríbik neexistuje.
 
 Keďže úspešná odpoveď je objekt a neschválený hríbik vráti pole, dekóduj odpoveď opatrne. Napríklad najprv skontroluj, či telo nie je `[]`.
 
