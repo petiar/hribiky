@@ -84,6 +84,9 @@
                     <a href="{{ path('app_home', {hribik: mushroom.id}) }}" class="btn btn-outline-primary">
                         <i class="bi bi-geo-alt-fill"></i> {{ 'show_on_map'|trans }}
                     </a>
+                    <button type="button" class="btn btn-outline-secondary ms-sm-2 mt-2 mt-sm-0" data-bs-toggle="modal" data-bs-target="#reportModal">
+                        <i class="bi bi-flag-fill"></i> {{ 'report.button'|trans }}
+                    </button>
                 </div>
             </div>
 
@@ -187,6 +190,7 @@
         </div>
 
     </div>
+    {% include 'map/_report_modal.html.twig' with report|merge({mushroom: mushroom}) only %}
     <div class="modal fade" id="lightboxModal" tabindex="-1" aria-hidden="true">
         <div class="modal-dialog modal-dialog-centered modal-lg">
             <div class="modal-content bg-transparent border-0">

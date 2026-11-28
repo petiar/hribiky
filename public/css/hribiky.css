@@ -511,3 +511,6 @@ h2.app-title{
 @media (max-width: 575.98px) {
     .blog-mushroom-img { border-radius: var(--bs-card-inner-border-radius) var(--bs-card-inner-border-radius) 0 0 !important; }
 }
+
+/* Skryté pole proti spamu (SpamGuard) vo formulári hlásenia na detaile hríbika */
+#reportForm .hp-field { position: absolute !important; left: -10000px !important; width: 1px; height: 1px; overflow: hidden; }

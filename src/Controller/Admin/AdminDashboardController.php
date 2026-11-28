@@ -5,6 +5,7 @@ namespace App\Controller\Admin;
 use App\Entity\Blacklist;
 use App\Entity\Feedback;
 use App\Entity\User;
+use App\Repository\MushroomReportRepository;
 use EasyCorp\Bundle\EasyAdminBundle\Attribute\AdminDashboard;
 use EasyCorp\Bundle\EasyAdminBundle\Config\Dashboard;
 use EasyCorp\Bundle\EasyAdminBundle\Config\MenuItem;
@@ -17,6 +18,9 @@ use Symfony\Component\Security\Core\User\UserInterface;
 #[AdminDashboard(routePath: '/admin', routeName: 'admin')]
 class AdminDashboardController extends AbstractDashboardController
 {
+    public function __construct(private readonly MushroomReportRepository $reportRepository)
+    {
+    }
 
     public function index(): Response
     {
@@ -100,6 +104,8 @@ class AdminDashboardController extends AbstractDashboardController
 
     public function configureMenuItems(): iterable
     {
+        $newReports = $this->reportRepository->countNew();
+
         return [
             MenuItem::linkToDashboard('Dashboard', 'fa fa-home'),
             MenuItem::linkTo(RozcestnikCrudController::class, 'Hríbiky', 'fa fa-tags'),
@@ -107,6 +113,8 @@ class AdminDashboardController extends AbstractDashboardController
             MenuItem::linkTo(BlogPostCrudController::class, 'Blog', 'fa fa-pen'),
             MenuItem::linkTo(TagCrudController::class, 'Tagy', 'fa fa-tag'),
             MenuItem::linkTo(MushroomArticleLinkCrudController::class, 'Články k hríbikom', 'fa fa-link'),
+            MenuItem::linkTo(MushroomReportCrudController::class, 'Hlásenia', 'fa fa-flag')
+                ->setBadge($newReports ?: false, 'warning'),
             MenuItem::linkTo(FeedbackCrudController::class, 'Feedback', 'fa fa-comment'),
             MenuItem::linkTo(AccessLogCrudController::class, 'Access Log', 'fa fa-history'),
             MenuItem::linkTo(BlacklistCrudController::class, 'Blacklist', 'fa fa-stop'),

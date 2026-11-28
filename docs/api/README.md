@@ -17,6 +17,8 @@ REST API pre mobilnú aplikáciu Hríbiky (React). Popisuje **skutočné správa
 | `GET` | `/api/mushrooms_comments` | áno | Zoznam komentárov | [comments.md](comments.md#get-apimushrooms_comments) |
 | `GET` | `/api/mushrooms_comments/{id}` | áno | Detail komentára | [comments.md](comments.md#get-apimushrooms_commentsid) |
 | `POST` | `/api/mushrooms_comments` | áno | Pridanie komentára | [comments.md](comments.md#post-apimushrooms_comments) |
+| `POST` | `/api/mushrooms/{id}/reports` | áno | Nahlásenie problému s hríbikom | [reports.md](reports.md#post-apimushroomsidreports) |
+| `GET` | `/api/report-types` | nie | Typy hlásení s preloženými názvami | [reports.md](reports.md#get-apireport-types) |
 | `GET` | `/api/search` | nie | Vyhľadávanie v hríbikoch a blogu | [search.md](search.md) |
 | `GET` | `/api/leaderboard` | nie | Rebríček prispievateľov s odznakmi | [leaderboard.md](leaderboard.md#get-apileaderboard) |
 | `GET` | `/api/leaderboard/badges` | nie | Zoznam všetkých odznakov | [leaderboard.md](leaderboard.md#get-apileaderboardbadges) |
@@ -36,7 +38,7 @@ Platné sú dva druhy kľúčov:
 1. **Kľúč aplikácie.** Je nastavený na serveri v premennej `IOS_API_KEY` a nemá expiráciu.
 2. **Osobný kľúč.** Vygeneruje sa cez webový formulár `https://hribiky.sk/generate-key` (zadáš e-mail, kľúč príde mailom). Platí **1 rok**. Opätovné vygenerovanie pre ten istý e-mail starý kľúč nahradí.
 
-Rebríček (`/api/leaderboard*`) a zásady ochrany súkromia (`/api/privacy/*`) kľúč nevyžadujú.
+Rebríček (`/api/leaderboard*`), typy hlásení (`/api/report-types`) a zásady ochrany súkromia (`/api/privacy/*`) kľúč nevyžadujú.
 
 ## Chybové odpovede
 

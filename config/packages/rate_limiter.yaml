@@ -7,3 +7,9 @@ framework:
             interval: '1 hour'
             # symfony/lock nie je nainštalovaný; pri takomto objeme ho netreba.
             lock_factory: null
+        # Hlásenie problému s hríbikom (web aj API): najviac 10 za hodinu z jednej IP adresy.
+        mushroom_report:
+            policy: sliding_window
+            limit: 10
+            interval: '1 hour'
+            lock_factory: null
