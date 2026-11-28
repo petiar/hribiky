@@ -514,3 +514,61 @@ h2.app-title{
 
 /* Skryté pole proti spamu (SpamGuard) vo formulári hlásenia na detaile hríbika */
 #reportForm .hp-field { position: absolute !important; left: -10000px !important; width: 1px; height: 1px; overflow: hidden; }
+
+/* ---------- TAG CLOUD (pohoria a kraje) ---------- */
+.tag-cloud {
+    list-style: none;
+    margin: 0;
+    padding: 1.5rem 1rem;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: .35rem 1.1rem;
+    line-height: 1.15;
+    background: var(--bs-tertiary-bg);
+    border-radius: var(--radius);
+    position: relative;
+}
+.tag-cloud a {
+    display: inline-block;
+    text-decoration: none;
+    transition: transform .15s ease, color .15s ease;
+}
+.tag-cloud a:hover,
+.tag-cloud a:focus-visible {
+    transform: scale(1.12) rotate(-2deg);
+    text-decoration: underline;
+}
+/* Farby sa striedajú, nech to nie je jednotvárne: pohoria zemité, kraje teplé. */
+.tag-range.tag-c0 { color: #2e7d32; }
+.tag-range.tag-c1 { color: #5d4037; }
+.tag-range.tag-c2 { color: #1b5e20; }
+.tag-region.tag-c0 { color: #c62828; }
+.tag-region.tag-c1 { color: #e65100; }
+.tag-region.tag-c2 { color: #ad1457; }
+[data-bs-theme="dark"] .tag-range.tag-c0 { color: #81c784; }
+[data-bs-theme="dark"] .tag-range.tag-c1 { color: #d7b899; }
+[data-bs-theme="dark"] .tag-range.tag-c2 { color: #a5d6a7; }
+[data-bs-theme="dark"] .tag-region.tag-c0 { color: #ef9a9a; }
+[data-bs-theme="dark"] .tag-region.tag-c1 { color: #ffb74d; }
+[data-bs-theme="dark"] .tag-region.tag-c2 { color: #f48fb1; }
+/* Odchádzajúci tag sa vytrhne z toku a zmizne na mieste, ostatné sa plynulo presunú (area-cloud.js). */
+.tag-cloud li[hidden] { display: none; }
+.tag-cloud li.is-leaving { position: absolute; pointer-events: none; }
+.area-filters { display: flex; flex-wrap: wrap; gap: .5rem; justify-content: center; }
+.tag-cloud .tag-w1 { font-size: .9rem;  opacity: .75; }
+.tag-cloud .tag-w2 { font-size: 1.1rem; opacity: .85; }
+.tag-cloud .tag-w3 { font-size: 1.35rem; }
+.tag-cloud .tag-w4 { font-size: 1.7rem;  font-weight: 500; }
+.tag-cloud .tag-w5 { font-size: 2.1rem;  font-weight: 600; }
+.tag-cloud .tag-w6 { font-size: 2.6rem;  font-weight: 700; }
+@media (max-width: 575.98px) {
+    .tag-cloud { gap: .3rem .8rem; padding: 1rem .5rem; }
+    .tag-cloud .tag-w5 { font-size: 1.75rem; }
+    .tag-cloud .tag-w6 { font-size: 2.1rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+    .tag-cloud a { transition: none; }
+    .tag-cloud a:hover, .tag-cloud a:focus-visible { transform: none; }
+}

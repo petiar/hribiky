@@ -97,6 +97,28 @@ class AreaControllerTest extends WebTestCase
         $this->assertCount(1, $crawler->filter('a[href="/kraj/indexovy-kraj"]'));
     }
 
+    public function testIndexIsTagCloudSizedByCount(): void
+    {
+        $client = static::createClient();
+        foreach (['A', 'B', 'C', 'D'] as $t) {
+            $this->mushroom("Veľký $t", 'Veľké vrchy', 'Oblakový kraj');
+        }
+        $this->mushroom('Malý', 'Malé vrchy', 'Oblakový kraj');
+
+        $crawler = $client->request('GET', '/pohoria-a-kraje');
+
+        $region = $crawler->filter('.tag-cloud li[data-kind="region"] a[href="/kraj/oblakovy-kraj"]');
+        $big = $crawler->filter('.tag-cloud li[data-kind="range"] a[href="/pohorie/velke-vrchy"]');
+        $small = $crawler->filter('.tag-cloud li[data-kind="range"] a[href="/pohorie/male-vrchy"]');
+        // jeden spoločný oblak: kraj (5) > Veľké vrchy (4) > Malé vrchy (1)
+        $this->assertStringContainsString('tag-w6', $region->attr('class'));
+        $this->assertStringContainsString('tag-w5', $big->attr('class'));
+        $this->assertStringContainsString('tag-w1', $small->attr('class'));
+        $this->assertCount(1, $crawler->filter('ul.tag-cloud'));
+        $this->assertCount(2, $crawler->filter('.area-filters [data-cloud-filter]'));
+        $this->assertSame('4 hríbiky', $big->attr('title'));
+    }
+
     public function testUnknownAreaIs404(): void
     {
         $client = static::createClient();

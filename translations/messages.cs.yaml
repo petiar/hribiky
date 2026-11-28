@@ -164,6 +164,8 @@ area:
     ranges: 'Pohoří'
     regions: 'Kraje'
     menu: 'Pohoří a kraje'
+    cloud_count: '{1}1 hříbek|[2,4]%count% hříbky|[5,Inf]%count% hříbků'
+    filter_label: 'Zobrazit'
     range_title: '%name% – turistické rozcestníky (%count%)'
     region_title: '%name% – turistické rozcestníky (%count%)'
     range_heading: 'Hříbky v pohoří %name%'

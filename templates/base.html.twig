@@ -179,7 +179,11 @@
                 <svg class="bi" width="30" height="24" aria-hidden="true">
                     <use xlink:href="#bootstrap"></use>
                 </svg>
-            </a> <span class="mb-3 mb-md-0 text-body-secondary">© {{ 'now' | date('Y') }} <a href="https://petiar.sk">Petiar</a></span>
+            </a> <div class="mb-3 mb-md-0 text-body-secondary">
+                <span>© {{ 'now' | date('Y') }} <a href="https://petiar.sk">Petiar</a></span>
+                {# Poznámka stránky k pätičke, napr. zdroj dát (area/index). #}
+                {% block footer_note %}{% endblock %}
+            </div>
         </div>
         <ul class="nav col-md-6 justify-content-end align-items-center">
             {% if (app.request.locale == 'sk') %}
