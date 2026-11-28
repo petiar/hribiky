@@ -60,7 +60,7 @@ Detail komentára. Vracia **len** `id`, `name` a `description`, bez fotiek a dá
 
 - `200 OK`: `{"id": 31, "name": "Jana", "description": "Značka je už opravená."}`
 - `200 OK` s telom `[]`, ak komentár existuje, ale nie je schválený
-- `404 Not Found` s **HTML** telom, ak komentár neexistuje
+- `404 Not Found` s JSON telom `{"status": "error", "code": "not_found", "message": "Not found."}`, ak komentár neexistuje
 
 ---
 
