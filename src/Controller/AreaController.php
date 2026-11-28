@@ -5,7 +5,9 @@ namespace App\Controller;
 use App\Entity\Mushroom;
 use App\Service\AreaCatalog;
 use App\Service\MapMarkers;
+use App\Util\TagCloud;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
+use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
 
@@ -22,11 +24,19 @@ class AreaController extends AbstractController
     }
 
     #[Route('/pohoria-a-kraje', name: 'area_index')]
-    public function index(): Response
+    public function index(Request $request): Response
     {
+        $locale = $request->getLocale();
+        $label = fn (array $a) => $locale === 'cs' ? $a['nameCs'] : $a['name'];
+        $count = fn (array $a) => $a['count'];
+        $areas = [
+            ...array_map(fn (array $a) => $a + ['kind' => AreaCatalog::TYPE_RANGE], $this->catalog->ranges()),
+            ...array_map(fn (array $a) => $a + ['kind' => AreaCatalog::TYPE_REGION], $this->catalog->regions()),
+        ];
+
+        // Jeden spoločný oblak – veľkosti pohorí a krajov sú tak navzájom porovnateľné.
         return $this->render('area/index.html.twig', [
-            'ranges' => $this->catalog->ranges(),
-            'regions' => $this->catalog->regions(),
+            'areas' => TagCloud::build($areas, $label, $count, $locale),
         ]);
     }
 
