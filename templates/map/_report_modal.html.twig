@@ -1,0 +1,69 @@
+{# „Nahlásiť problém“ — modal na detaile hríbika. Typy z ReportType, odoslanie: public/js/mushroom-report.js
+   → MushroomReportController. candidates = MushroomReportService::duplicateCandidates(), token = SpamGuard. #}
+<div class="modal fade" id="reportModal" tabindex="-1" aria-labelledby="reportModalTitle" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-scrollable">
+        <form class="modal-content" id="reportForm" method="post" action="{{ path('mushroom_report', {id: mushroom.id}) }}" novalidate>
+            <div class="modal-header">
+                <h2 class="modal-title h5" id="reportModalTitle">{{ 'report.title'|trans }}</h2>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="{{ 'close'|trans }}"></button>
+            </div>
+            <div class="modal-body">
+                <div class="report-form-fields">
+                    <p class="text-body-secondary small">{{ 'report.intro'|trans }}</p>
+
+                    <fieldset class="mb-3">
+                        <legend class="form-label fs-6 fw-semibold">{{ 'report.type_label'|trans }}</legend>
+                        {% for type in report_types %}
+                            <div class="form-check mb-1">
+                                <input class="form-check-input" type="radio" name="type" id="report-type-{{ type.value }}" value="{{ type.value }}"
+                                       data-requires-text="{{ type.requiresText ? 1 : 0 }}" data-needs-duplicate="{{ type.needsDuplicateTarget ? 1 : 0 }}">
+                                <label class="form-check-label" for="report-type-{{ type.value }}">
+                                    {{ type.labelKey|trans }}
+                                    <span class="d-block small text-body-secondary">{{ type.helpKey|trans }}</span>
+                                </label>
+                            </div>
+                        {% endfor %}
+                    </fieldset>
+
+                    <div class="mb-3 d-none" id="reportDuplicate">
+                        <label class="form-label fw-semibold" for="reportDuplicateOf">{{ 'report.duplicate_label'|trans }}</label>
+                        <select class="form-select" name="duplicate_of" id="reportDuplicateOf">
+                            {% for c in candidates %}
+                                <option value="{{ c.mushroom.id }}">{{ c.mushroom.title }} ({{ c.distance < 1000 ? c.distance ~ ' m' : (c.distance / 1000)|number_format(1, ',', ' ') ~ ' km' }})</option>
+                            {% endfor %}
+                            <option value="">{{ 'report.duplicate_none'|trans }}</option>
+                        </select>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold" for="reportText"
+                               data-label="{{ 'report.text_label'|trans }}" data-label-required="{{ 'report.text_label_required'|trans }}">{{ 'report.text_label'|trans }}</label>
+                        <textarea class="form-control" name="text" id="reportText" rows="3" maxlength="{{ text_max }}" placeholder="{{ 'report.text_placeholder'|trans }}"></textarea>
+                    </div>
+
+                    <div class="mb-1">
+                        <label class="form-label fw-semibold" for="reportEmail">{{ 'report.email_label'|trans }}</label>
+                        <input type="email" class="form-control" name="email" id="reportEmail" maxlength="255" autocomplete="email" inputmode="email">
+                        <div class="form-text">{{ 'report.email_help'|trans }}</div>
+                    </div>
+
+                    {# Ochrana proti spamu (SpamGuard) #}
+                    <div class="hp-field" aria-hidden="true">
+                        <label for="reportWebsite">Website</label>
+                        <input type="text" name="website" id="reportWebsite" autocomplete="off" tabindex="-1">
+                    </div>
+                    <input type="hidden" name="started" value="{{ token }}">
+
+                    <div class="alert alert-danger d-none mt-3 mb-0" id="reportError" role="alert"
+                         data-general="{{ 'report.error.general'|trans }}" data-no-type="{{ 'report.error.invalid_report_type'|trans }}"></div>
+                </div>
+                <div class="alert alert-success d-none mb-0" id="reportThanks" role="status"></div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">{{ 'close'|trans }}</button>
+                <button type="submit" class="btn btn-primary" id="reportSubmit" data-sending="{{ 'report.sending'|trans }}">{{ 'report.submit'|trans }}</button>
+            </div>
+        </form>
+    </div>
+</div>
+<script src="{{ asset('js/mushroom-report.js') }}" defer></script>

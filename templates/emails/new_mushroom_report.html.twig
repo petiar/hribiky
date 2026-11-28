@@ -1,0 +1,23 @@
+{% extends 'emails/base.html.twig' %}
+
+{% block header %}Nahlásený problém s hríbikom{% endblock %}
+
+{% block body %}
+    {% set mushroom = report.mushroom %}
+    <p>Niekto nahlásil problém s hríbikom <a href="{{ url('mushroom_detail', {id: mushroom.id}) }}">{{ mushroom.title }}</a> (#{{ mushroom.id }}).</p>
+    <ul>
+        <li>Typ: <strong>{{ report.type.labelKey|trans({}, 'messages', 'sk') }}</strong></li>
+        {% if report.duplicateOf %}
+            <li>Duplicita hríbika: <a href="{{ url('mushroom_detail', {id: report.duplicateOf.id}) }}">{{ report.duplicateOf.title }}</a> (#{{ report.duplicateOf.id }})</li>
+        {% endif %}
+        {% if report.text %}
+            <li>Text: {{ report.text|nl2br }}</li>
+        {% endif %}
+        {% if report.email %}
+            <li>Odpovedať: <a href="mailto:{{ report.email }}">{{ report.email }}</a></li>
+        {% endif %}
+        <li>Zdroj: {{ report.source }}</li>
+    </ul>
+
+    <p>Tu pozri: {{ url('admin_mushroom_report_index') }}</p>
+{% endblock %}

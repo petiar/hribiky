@@ -6,6 +6,9 @@ use App\Entity\AccessLog;
 use App\Entity\Blacklist;
 use App\Entity\BlogPost;
 use App\Entity\Mushroom;
+use App\Entity\MushroomReport;
+use App\Enum\ReportStatus;
+use App\Enum\ReportType;
 use App\Entity\User;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
@@ -50,7 +53,7 @@ class AdminSmokeTest extends WebTestCase
         // EasyAdmin 5: .ea-sidebar-item-link (EasyAdmin 4: .menu a)
         $hrefs = $crawler->filter('.ea-sidebar-item-link, .menu a')->each(fn($a) => strtok((string) $a->attr('href'), '?'));
         foreach (['/admin/rozcestnik', '/admin/rozcestnik-update', '/admin/blog-post', '/admin/tag', '/admin/mushroom-article-link',
-                  '/admin/feedback', '/admin/access-log', '/admin/blacklist', '/admin/user'] as $section) {
+                  '/admin/feedback', '/admin/mushroom-report', '/admin/access-log', '/admin/blacklist', '/admin/user'] as $section) {
             $this->assertContains($section, $hrefs, "V menu chýba odkaz na $section");
         }
     }
@@ -131,6 +134,39 @@ class AdminSmokeTest extends WebTestCase
 
         $this->assertResponseIsSuccessful();
         $this->assertCount(1, $crawler->filter('a[href^="/admin/rozcestnik/' . $mushroom->getId() . '/generate-blog"]'), 'V zozname chýba akcia „Generovať blog“.');
+    }
+
+    public function testReportsListShowsNewReportWithBadgeAndEditChangesStatus(): void
+    {
+        $this->em->createQuery('DELETE FROM App\Entity\MushroomReport r')->execute();
+        $mushroom = (new Mushroom())->setTitle('Nahlásený')->setName('Tester')->setLatitude(48.1)->setLongitude(17.1);
+        $report = (new MushroomReport($mushroom, ReportType::Destroyed))->setText('Vyvrátený.');
+        $this->em->persist($mushroom);
+        $this->em->persist($report);
+        $this->em->flush();
+
+        $crawler = $this->client->request('GET', '/admin/mushroom-report');
+        $this->assertResponseIsSuccessful();
+        $this->assertStringContainsString('Vyvrátený.', $this->client->getResponse()->getContent());
+        // Počet nových hlásení v menu
+        $this->assertSame('1', trim($crawler->filter('a[href^="/admin/mushroom-report"] .badge, a[href^="/admin/mushroom-report"] .menu-item-badge')->first()->text('')));
+
+        $crawler = $this->client->request('GET', '/admin/mushroom-report/' . $report->getId() . '/edit');
+        $this->assertResponseIsSuccessful();
+        $form = $crawler->filter('form[name="MushroomReport"]')->form();
+        // EasyAdmin dáva enumom v selecte číselné hodnoty — vyberáme podľa textu možnosti.
+        $resolved = $crawler->filter('select[name="MushroomReport[status]"] option')->reduce(fn ($o) => trim($o->text()) === ReportStatus::Resolved->label());
+        $form['MushroomReport[status]'] = $resolved->attr('value');
+        $form['MushroomReport[adminNote]'] = 'Overené, hríbik odstránený.';
+        $this->client->submit($form);
+        $this->assertResponseRedirects();
+
+        $this->em->clear();
+        $saved = $this->em->getRepository(MushroomReport::class)->find($report->getId());
+        $this->assertSame(ReportStatus::Resolved, $saved->getStatus());
+        $this->assertNotNull($saved->getResolvedAt());
+        $this->assertSame('Overené, hríbik odstránený.', $saved->getAdminNote());
+        $this->assertSame('Vyvrátený.', $saved->getText(), 'Text hlásenia sa v administrácii nemení.');
     }
 
     public function testBlogPhotoUploadRejectsNonImage(): void

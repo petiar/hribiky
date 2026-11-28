@@ -5,12 +5,16 @@ namespace App\Controller;
 use App\Service\ApiInput;
 use App\Entity\Mushroom;
 use App\Entity\MushroomComment;
+use App\Entity\MushroomReport;
+use App\Enum\ReportType;
 use App\Form\MushroomType;
 use App\Form\MushroomCommentType;
 use App\Repository\MushroomRepository;
 use App\Service\FotoUploader;
 use App\Service\MailService;
 use App\Service\MapMarkers;
+use App\Service\Report\MushroomReportService;
+use App\Service\SpamGuard;
 use App\Service\UploadLimits;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -111,7 +115,7 @@ class MushroomController extends AbstractController
     }
 
     #[Route('/{id}', name: 'mushroom_detail', requirements: ['id' => '\d+'])]
-    public function detail(int $id, MushroomRepository $mushroomRepository): Response
+    public function detail(int $id, MushroomRepository $mushroomRepository, MushroomReportService $reportService, SpamGuard $spamGuard): Response
     {
         $mushroom = $mushroomRepository->find($id);
         if (!$mushroom || (!$mushroom->isPublished() && !$this->isGranted('ROLE_ADMIN'))) {
@@ -121,6 +125,13 @@ class MushroomController extends AbstractController
         return $this->render('map/detail.html.twig', [
             'mushroom' => $mushroom,
             'neighbours' => $mushroomRepository->findNeighbours($mushroom),
+            // Modal „Nahlásiť problém“ (map/_report_modal.html.twig)
+            'report' => [
+                'report_types' => ReportType::cases(),
+                'candidates' => $reportService->duplicateCandidates($mushroom),
+                'token' => $spamGuard->issueToken(),
+                'text_max' => MushroomReport::TEXT_MAX,
+            ],
         ]);
     }
 }

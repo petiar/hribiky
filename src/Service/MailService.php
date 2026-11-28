@@ -5,6 +5,7 @@ namespace App\Service;
 use App\Entity\Feedback;
 use App\Entity\Mushroom;
 use App\Entity\MushroomComment;
+use App\Entity\MushroomReport;
 use App\Entity\User;
 use App\Repository\MushroomRepository;
 use App\Service\MushroomApprovalService;
@@ -130,6 +131,15 @@ class MailService
         $this->setRecipient($this->emailToMe);
         $this->setTemplate('emails/new_feedback.html.twig');
         $this->setContext(['feedback' => $feedback]);
+        $this->send();
+    }
+
+    public function sendMushroomReportAdmin(MushroomReport $report): void
+    {
+        $this->setSubject(sprintf('Nahlásený problém (%s) pri hríbiku %s', $report->getType()->value, $report->getMushroom()->getTitle()));
+        $this->setRecipient($this->emailToMe);
+        $this->setTemplate('emails/new_mushroom_report.html.twig');
+        $this->setContext(['report' => $report]);
         $this->send();
     }
 

@@ -41,6 +41,7 @@ php bin/console app:resolve-locations     # Obec/okres/kraj/pohorie pre hríbiky
 - **MushroomComment** — update/komentár k hríbiku od používateľa.
 - **MushroomEditLink** — jednorazový odkaz na editáciu popisu hríbika (OneToOne na Mushroom).
 - **User** — admin účet, `ROLE_RELIABLE_THRESHOLD = 20`.
+- **MushroomReport** — hlásenie problému s hríbikom („Nahlásiť problém“ na detaile, `POST /{id}/nahlasit`, API `POST /api/mushrooms/{id}/reports`). Typy v enume `ReportType` — **nový typ = nový `case` + preklady `report.type.*` a `report.type_help.*` (sk, cs)**, formulár, admin aj `GET /api/report-types` sa prispôsobia; `ReportTypeTest` stráži preklady. Validácia a dedup (hríbik + typ + IP za 24 h) v `MushroomReportService`, ochrana webu `SpamGuard` + rate limiter `mushroom_report`. Admin: EasyAdmin → Hlásenia (počet nových v menu).
 
 ### Blog generovanie (kľúčový flow)
 1. `GenerateBlogPostsCommand` — spúšťa sa crono jobom:
