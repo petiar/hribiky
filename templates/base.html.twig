@@ -97,7 +97,8 @@
     <link rel="icon" type="image/png" sizes="32x32" href="/images/favicon-32x32.png">
     <link rel="icon" type="image/png" sizes="16x16" href="/images/favicon-16x16.png">
     <link rel="manifest" href="/images/site.webmanifest">
-    <meta name="apple-itunes-app" content="app-id=6777217981">
+    {# Smart App Banner (Safari na iPhone): „Otvoriť“ pošle appke aktuálnu adresu, appka otvorí ten istý hríbik. #}
+    <meta name="apple-itunes-app" content="app-id=6777217981, app-argument={{ app.request.uri }}">
     {% block ogtags %}{% endblock %}
 </head>
 <body data-locale="{{ app.request.locale }}" class="{% block body_class %}{% endblock %}">
