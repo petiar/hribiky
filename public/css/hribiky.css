@@ -10,7 +10,7 @@
 }
 
 *{box-sizing:border-box}
-html,body{height:100%}
+html{height:100%}
 body{
     margin:0;
     font-family: "Roboto Slab", serif;
@@ -41,6 +41,40 @@ h2.app-title{
     border-radius: 8px;
     box-shadow: var(--shadow);
     overflow: hidden;
+}
+
+/* Layout: obsah (main) vyplní výšku okna, pätička je tak vždy na spodku. */
+body {
+    display: flex;
+    flex-direction: column;
+    min-height: 100vh;
+    min-height: 100dvh; /* mobil: bez skákania pri skrývaní lišty prehliadača */
+}
+.page-main {
+    flex: 1 0 auto;
+    padding-bottom: 1.5rem;
+}
+/* Od tabletu je pätička prilepená k spodku okna aj na dlhých stránkach;
+   na mobile by sa zalomená zabrala priveľa miesta, tam je len na konci stránky. */
+@media (min-width: 768px) {
+    .site-footer {
+        position: sticky;
+        bottom: 0;
+        z-index: 1020;
+    }
+}
+
+/* Úvodná stránka: mapa na celú šírku aj výšku medzi horným menu a pätičkou. */
+body.page-map .page-main {
+    display: flex;
+    flex-direction: column;
+    padding-bottom: 0;
+}
+body.page-map #map {
+    flex: 1 1 auto;
+    height: auto;
+    border-radius: 0;
+    box-shadow: none;
 }
 
 /* Leaflet / Google map: small padding so popups don't stick to edges */

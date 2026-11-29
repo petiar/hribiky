@@ -100,9 +100,10 @@
     <meta name="apple-itunes-app" content="app-id=6777217981">
     {% block ogtags %}{% endblock %}
 </head>
-<body data-locale="{{ app.request.locale }}">
+<body data-locale="{{ app.request.locale }}" class="{% block body_class %}{% endblock %}">
 <nav class="navbar navbar-expand-lg bg-body-tertiary" id="mainNavbar">
-    <div class="container">
+    {# Menu a pätička cez celú šírku, obsah stránok ostáva v .container. #}
+    <div class="container-fluid px-3">
         <a class="navbar-brand" href="{{ path('app_home') }}">
             {% block navbarbrand %}{{ 'menu.mushrooms'|trans }}{% endblock %}
         </a>
@@ -162,6 +163,7 @@
     </div>
 </nav>
 
+<main class="page-main">
 {% for type, messages in app.flashes %}
     {% for message in messages %}
         <div class="alert alert-{{ type == 'error' ? 'danger' : type }} alert-dismissible fade show m-3" role="alert">
@@ -171,15 +173,12 @@
     {% endfor %}
 {% endfor %}
 {% block body %}{% endblock %}
-<div class="container">
-    <footer class="d-flex flex-wrap justify-content-between align-items-center py-3 my-4 border-top">
-        <div class="col-md-4 d-flex align-items-center"><a href="/"
-                                                           class="mb-3 me-2 mb-md-0 text-body-secondary text-decoration-none lh-1"
-                                                           aria-label="Bootstrap">
-                <svg class="bi" width="30" height="24" aria-hidden="true">
-                    <use xlink:href="#bootstrap"></use>
-                </svg>
-            </a> <div class="mb-3 mb-md-0 text-body-secondary">
+</main>
+{# Pätička je vždy na spodku okna (sticky, viď .site-footer v hribiky.css). #}
+<div class="container-fluid px-3 site-footer bg-body-tertiary border-top">
+    <footer class="d-flex flex-wrap justify-content-between align-items-center py-2">
+        <div class="col-md-4 d-flex align-items-center">
+            <div class="mb-3 mb-md-0 text-body-secondary">
                 <span>© {{ 'now' | date('Y') }} <a href="https://petiar.sk">Petiar</a></span>
                 {# Poznámka stránky k pätičke, napr. zdroj dát (area/index). #}
                 {% block footer_note %}{% endblock %}
