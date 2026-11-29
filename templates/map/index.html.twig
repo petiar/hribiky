@@ -12,12 +12,13 @@
 
 {% block og_image %}{% if randomRozcestnik.photos.0 is defined %}{{ absolute_url(asset('uploads/photos/' ~ randomRozcestnik.photos.0.path)) }}{% else %}{{ absolute_url(asset('images/android-chrome-512x512.png')) }}{% endif %}{% endblock %}
 
+{% block body_class %}page-map{% endblock %}
+
 {% block body %}
-    <div class="container mt-3">
-        {# Stránka je len mapa — nadpis je pre vyhľadávače a čítačky obrazovky. #}
-        <h1 class="visually-hidden">{{ 'seo.home_heading'|trans }}</h1>
-        <div id="map" style="height: 80vh;"></div>
-    </div>
+    {# Stránka je len mapa — nadpis je pre vyhľadávače a čítačky obrazovky. #}
+    <h1 class="visually-hidden">{{ 'seo.home_heading'|trans }}</h1>
+    {# Mapa od okraja k okraju, od horného menu po pätičku (body.page-map v hribiky.css). #}
+    <div id="map"></div>
 
     {% include 'map/modal.html.twig' %}
 
