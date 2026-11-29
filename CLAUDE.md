@@ -78,6 +78,7 @@ php bin/console app:resolve-locations     # Obec/okres/kraj/pohorie pre hríbiky
 
 ### API
 - `ApiKeyListener` validuje `IOS_API_KEY` pre mobilné endpointy
+- Universal Links / App Links (`AppLinksController`): `/.well-known/apple-app-site-association` a `/.well-known/assetlinks.json` — appka otvára len úvod, detail `/{id}` a `/leaderboard`. **Nová routa webu s ≤ 6 znakmi → pridať do `IOS_EXCLUDE`** (`AppLinksControllerTest` na to upozorní). Android odtlačky: parameter `app_links.android_sha256` v `services.yaml`. Preklad ciest v appke: `hribiky_react/app/+native-intent.tsx`
 - `BlacklistRequestListener` (priority 255) blokuje IP adresy
 
 ## Key config

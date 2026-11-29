@@ -14,6 +14,11 @@ parameters:
     # kontakt sa dá doplniť na serveri v .env.local (NOMINATIM_USER_AGENT=…).
     env(NOMINATIM_USER_AGENT): 'Hribiky.sk/1.0 (+https://hribiky.sk)'
     env(NOMINATIM_URL): 'https://nominatim.openstreetmap.org/reverse'
+    # Android App Links (AppLinksController → /.well-known/assetlinks.json): SHA-256 odtlačky
+    # podpisového certifikátu appky – Play Console → Testovanie a vydanie → Integrita aplikácie
+    # → Podpisovanie aplikácií (kľúč na podpisovanie aplikácie, prípadne aj kľúč na nahrávanie).
+    # Prázdne = App Links sa neoveria a odkazy na Androide ostanú v prehliadači.
+    app_links.android_sha256: []
 
 services:
     # default configuration for services in *this* file
