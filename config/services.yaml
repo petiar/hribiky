@@ -18,7 +18,8 @@ parameters:
     # podpisového certifikátu appky – Play Console → Testovanie a vydanie → Integrita aplikácie
     # → Podpisovanie aplikácií (kľúč na podpisovanie aplikácie, prípadne aj kľúč na nahrávanie).
     # Prázdne = App Links sa neoveria a odkazy na Androide ostanú v prehliadači.
-    app_links.android_sha256: []
+    app_links.android_sha256:
+        - '1E:8B:6E:24:85:41:F4:C8:90:5E:BC:CD:30:E9:E2:9D:7D:C4:B6:3C:AD:44:A3:04:02:D4:F6:D3:EE:04:E1:0E'
 
 services:
     # default configuration for services in *this* file
