@@ -24,13 +24,22 @@ class AppLinksControllerTest extends WebTestCase
         $this->assertSame(['/' => '/api/*', 'exclude' => true], $details['components'][0]);
     }
 
-    public function testAssetLinksEmptyWithoutFingerprint(): void
+    public function testAssetLinksServesConfiguredFingerprint(): void
     {
         $client = static::createClient();
         $client->request('GET', '/.well-known/assetlinks.json');
 
         $this->assertResponseIsSuccessful();
-        $this->assertSame('[]', $client->getResponse()->getContent());
+        $data = json_decode($client->getResponse()->getContent(), true);
+        $this->assertSame('sk.hribiky.app', $data[0]['target']['package_name']);
+        foreach ($data[0]['target']['sha256_cert_fingerprints'] as $fp) {
+            $this->assertMatchesRegularExpression('/^([0-9A-F]{2}:){31}[0-9A-F]{2}$/', $fp);
+        }
+    }
+
+    public function testAssetLinksEmptyWithoutFingerprint(): void
+    {
+        $this->assertSame('[]', (new AppLinksController([]))->android()->getContent());
     }
 
     public function testAssetLinksWithFingerprint(): void
