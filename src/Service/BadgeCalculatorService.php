@@ -18,8 +18,6 @@ class BadgeCalculatorService
 {
     private const VYTRVALEC_WEEKS = 8;
     private const ROZPRAVAC_MIN_DESCRIPTIONS = 3;
-    /** Nový rok sa ráta podľa slovenského/českého času, nie podľa časovej zóny servera. */
-    private const LOCAL_TIMEZONE = 'Europe/Bratislava';
 
     public function __construct(
         private EntityManagerInterface $entityManager,
@@ -28,6 +26,7 @@ class BadgeCalculatorService
         private UserBadgeRepository $userBadgeRepository,
         private UserRepository $userRepository,
         private ClockInterface $clock,
+        private AchievementRules $achievementRules,
     ) {
     }
 
@@ -60,7 +59,7 @@ class BadgeCalculatorService
             }
             $affected += $this->calculateSezonnyZberatel();
             $affected += $this->calculateVytrvalec();
-            $affected += $this->calculateNovorocnik();
+            $affected += $this->grantRuleAchievements();
         });
 
         return $affected;
@@ -338,61 +337,58 @@ class BadgeCalculatorService
     }
 
     /**
-     * Novoročník {rok} = aspoň jeden hríbik alebo komentár pridaný 1. januára daného roka
-     * (miestneho času). Za každý rok samostatný odznak. Dôkaz = prvý takýto hríbik
-     * (pri komentári hríbik, ku ktorému patrí).
+     * Úspechy z AchievementRules (počty, oblasti, dni, hlásenia, ročné odznaky).
      */
-    private function calculateNovorocnik(): int
+    private function grantRuleAchievements(): int
     {
-        // created_at je uložený v časovej zóne servera, posun voči miestnemu času je najviac deň —
-        // SQL preto vyberie 31. 12. – 2. 1. a presný deň sa určí v PHP.
-        $around = "(created_at LIKE '____-12-31%' OR created_at LIKE '____-01-01%' OR created_at LIKE '____-01-02%')";
-        $rows = [
-            ...$this->connection->fetchAllAssociative(
-                "SELECT email, created_at, id AS mushroom_id FROM mushroom
-                 WHERE published = 1 AND email IS NOT NULL AND email <> '' AND $around"
-            ),
-            ...$this->connection->fetchAllAssociative(
-                "SELECT email, created_at, mushroom_id FROM mushroom_comment
-                 WHERE published = 1 AND email IS NOT NULL AND email <> '' AND $around"
-            ),
-        ];
-
-        $serverZone = new \DateTimeZone(date_default_timezone_get());
-        $localZone = new \DateTimeZone(self::LOCAL_TIMEZONE);
-
-        /** @var array<string, array{type: BadgeType, email: string, at: \DateTimeImmutable, mushroom_id: int}> $first */
-        $first = [];
-        foreach ($rows as $row) {
-            $at = new \DateTimeImmutable($row['created_at'], $serverZone);
-            $local = $at->setTimezone($localZone);
-            if ($local->format('m-d') !== '01-01') {
-                continue;
-            }
-            $type = BadgeType::newYearFor((int) $local->format('Y'));
-            if ($type === null) {
-                continue;
-            }
-            $key = $type->value . '|' . $row['email'];
-            if (!isset($first[$key]) || $at < $first[$key]['at']) {
-                $first[$key] = ['type' => $type, 'email' => $row['email'], 'at' => $at, 'mushroom_id' => (int) $row['mushroom_id']];
-            }
-        }
-
         $affected = 0;
-        foreach ($first as $item) {
-            $user = $this->findUserByEmail($item['email']);
+        foreach ($this->achievementRules->compute($this->clock->now()) as $award) {
+            $user = $this->findUserByEmail($award['email']);
             if ($user === null) {
                 continue;
             }
+            $type = $award['type'];
 
-            $evidence = $this->mushroomRepository->find($item['mushroom_id']);
-            if ($this->grantAchievement($item['type'], $user, null, $evidence)) {
+            // Hríbkar roka má za rok len jedného víťaza — raz udelený sa už neprepisuje.
+            if ($type->family() === BadgeType::FAMILY_BADGE_OF_YEAR && $this->userBadgeRepository->findByType($type) !== null) {
+                continue;
+            }
+
+            $tiers = array_values(BadgeType::COUNT_TIERS);
+            if (in_array($type, $tiers, true) && !$this->replaceLowerTier($user, $type, $tiers)) {
+                continue;
+            }
+
+            $evidence = $award['mushroomId'] === null ? null : $this->mushroomRepository->find($award['mushroomId']);
+            if ($this->grantAchievement($type, $user, $award['value'], $evidence)) {
                 $affected++;
             }
         }
 
         return $affected;
+    }
+
+    /**
+     * Stupne za počet hríbikov: user drží len najvyšší. Zmaže nižšie stupne; vráti false,
+     * ak už má rovnaký alebo vyšší (napr. po zneverejnení hríbikov sa stupeň neznižuje).
+     *
+     * @param list<BadgeType> $tiers od najvyššieho
+     */
+    private function replaceLowerTier(User $user, BadgeType $type, array $tiers): bool
+    {
+        $rank = array_search($type, $tiers, true);
+        foreach ($tiers as $i => $tier) {
+            $existing = $this->userBadgeRepository->findByUserAndType($user, $tier);
+            if ($existing === null) {
+                continue;
+            }
+            if ($i <= $rank) {
+                return false;
+            }
+            $this->entityManager->remove($existing);
+        }
+
+        return true;
     }
 
     private function seasonForMonth(int $month): string
