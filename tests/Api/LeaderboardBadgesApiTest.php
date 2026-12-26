@@ -73,7 +73,10 @@ class LeaderboardBadgesApiTest extends WebTestCase
     {
         $data = $this->getJson('/api/leaderboard/badges');
 
-        $this->assertSame(array_map(fn(BadgeType $t) => $t->value, BadgeType::cases()), array_column($data, 'type'));
+        $this->assertSame(
+            array_map(fn(BadgeType $t) => $t->value, BadgeType::listed(new \DateTimeImmutable())),
+            array_column($data, 'type')
+        );
         foreach ($data as $item) {
             $this->assertNotEmpty($item['label']);
             $this->assertNotEmpty($item['description']);

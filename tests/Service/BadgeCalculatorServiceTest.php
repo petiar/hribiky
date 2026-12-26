@@ -4,6 +4,7 @@ namespace App\Tests\Service;
 
 use App\Command\CalculateBadgesCommand;
 use App\Entity\Mushroom;
+use App\Entity\MushroomComment;
 use App\Entity\Photo;
 use App\Entity\User;
 use App\Entity\UserBadge;
@@ -41,7 +42,7 @@ class BadgeCalculatorServiceTest extends KernelTestCase
             $this->clock,
         );
 
-        foreach ([UserBadge::class, Photo::class, Mushroom::class, User::class] as $class) {
+        foreach ([UserBadge::class, Photo::class, MushroomComment::class, Mushroom::class, User::class] as $class) {
             $this->em->createQuery('DELETE FROM ' . $class . ' e')->execute();
         }
     }
@@ -178,6 +179,76 @@ class BadgeCalculatorServiceTest extends KernelTestCase
         $this->assertNull($this->findBadge(BadgeType::Rozpravac));
     }
 
+    // --- Novoročník ---
+
+    public function testNovorocnikForMushroomOnNewYear(): void
+    {
+        $this->createUser('a@test.sk');
+        $this->createUser('b@test.sk');
+        $this->createMushroom('a@test.sk', createdAt: $this->localTime('2026-06-01 10:00'));
+        $this->createMushroom('a@test.sk', createdAt: $this->localTime('2027-01-01 18:00'));
+        $newYear = $this->createMushroom('a@test.sk', createdAt: $this->localTime('2027-01-01 13:00'));
+        $this->createMushroom('b@test.sk', createdAt: $this->localTime('2027-01-02 09:00'));
+
+        $this->calculator->calculateAll();
+
+        $this->assertBadgeHolder(BadgeType::Novorocnik2027, 'a@test.sk');
+        // Dôkaz = prvý novoročný hríbik.
+        $this->assertSame($newYear->getId(), $this->findBadge(BadgeType::Novorocnik2027)->getEvidenceMushroom()?->getId());
+        $this->assertCount(1, $this->em->getRepository(UserBadge::class)->findAll());
+    }
+
+    public function testNovorocnikForCommentOnNewYear(): void
+    {
+        $this->createUser('a@test.sk');
+        $this->createUser('b@test.sk');
+        $mushroom = $this->createMushroom('a@test.sk', createdAt: '-1 year');
+        $this->createComment($mushroom, 'b@test.sk', $this->localTime('2028-01-01 00:10'));
+
+        $this->calculator->calculateAll();
+
+        $this->assertBadgeHolder(BadgeType::Novorocnik2028, 'b@test.sk');
+        $this->assertSame($mushroom->getId(), $this->findBadge(BadgeType::Novorocnik2028)->getEvidenceMushroom()?->getId());
+    }
+
+    public function testNovorocnikIsSeparateBadgeForEachYear(): void
+    {
+        $user = $this->createUser('a@test.sk');
+        $mushroom = $this->createMushroom('a@test.sk', createdAt: $this->localTime('2027-01-01 10:00'));
+        $this->createComment($mushroom, 'a@test.sk', $this->localTime('2029-01-01 10:00'));
+        // Rok, pre ktorý odznak nemáme, sa ticho preskočí.
+        $this->createComment($mushroom, 'a@test.sk', $this->localTime('2026-01-01 10:00'));
+
+        $this->calculator->calculateAll();
+        // Opakovaný prepočet nič nepridá ani nezduplikuje.
+        $this->calculator->calculateAll();
+
+        $this->em->clear();
+        $types = array_map(
+            fn(UserBadge $b) => $b->getType(),
+            $this->em->getRepository(UserBadge::class)->findBy(['user' => $user->getId()]),
+        );
+        $newYears = array_values(array_filter($types, fn(BadgeType $t) => $t->newYear() !== null));
+        usort($newYears, fn($x, $y) => $x->newYear() <=> $y->newYear());
+        $this->assertSame([BadgeType::Novorocnik2027, BadgeType::Novorocnik2029], $newYears);
+    }
+
+    public function testNovorocnikUsesLocalTimeAndIgnoresUnpublished(): void
+    {
+        $this->createUser('a@test.sk');
+        $mushroom = $this->createMushroom('a@test.sk', createdAt: '-1 year');
+        // Silvester pred polnocou a 2. januára hneď po polnoci — v UTC by to bol 1. január.
+        $this->createComment($mushroom, 'a@test.sk', $this->localTime('2027-12-31 23:50'));
+        $this->createComment($mushroom, 'a@test.sk', $this->localTime('2027-01-02 00:30'));
+        $this->createComment($mushroom, 'a@test.sk', $this->localTime('2027-01-01 12:00'), published: false);
+
+        $this->calculator->calculateAll();
+
+        $this->em->clear();
+        $badges = $this->em->getRepository(UserBadge::class)->findAll();
+        $this->assertSame([], array_filter($badges, fn(UserBadge $b) => $b->getType()->newYear() !== null));
+    }
+
     // --- Command ---
 
     public function testCommandReturnsSuccessEvenWhenBadgesChanged(): void
@@ -261,6 +332,28 @@ class BadgeCalculatorServiceTest extends KernelTestCase
             $this->em->persist($photo);
         }
         $this->em->flush();
+    }
+
+    private function createComment(Mushroom $mushroom, string $email, string $createdAt, bool $published = true): void
+    {
+        $comment = (new MushroomComment())
+            ->setName('Tester')
+            ->setEmail($email)
+            ->setDescription('Komentár')
+            ->setPublished($published)
+            ->setMushroom($this->em->getReference(Mushroom::class, $mushroom->getId()))
+            ->setCreatedAt(new \DateTime($createdAt));
+
+        $this->em->persist($comment);
+        $this->em->flush();
+    }
+
+    /** Miestny (slovenský) čas prepočítaný do časovej zóny, v ktorej appka ukladá dátumy. */
+    private function localTime(string $time): string
+    {
+        return (new \DateTimeImmutable($time, new \DateTimeZone('Europe/Bratislava')))
+            ->setTimezone(new \DateTimeZone(date_default_timezone_get()))
+            ->format('Y-m-d H:i:s');
     }
 
     private function findBadge(BadgeType $type): ?UserBadge

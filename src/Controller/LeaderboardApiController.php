@@ -4,6 +4,7 @@ namespace App\Controller;
 
 use App\Entity\UserBadge;
 use App\Enum\BadgeType;
+use Psr\Clock\ClockInterface;
 use App\Repository\UserBadgeRepository;
 use App\Repository\UserRepository;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -24,6 +25,7 @@ class LeaderboardApiController extends AbstractController
         private readonly UserRepository $userRepository,
         private readonly UserBadgeRepository $userBadgeRepository,
         private readonly Packages $packages,
+        private readonly ClockInterface $clock,
     ) {
     }
 
@@ -60,7 +62,7 @@ class LeaderboardApiController extends AbstractController
             'description' => $type->description(),
             'is_trophy' => $type->isTrophy(),
             'icon_url' => $this->iconUrl($type, $request),
-        ], BadgeType::cases());
+        ], BadgeType::listed($this->clock->now()));
 
         return $this->json($data);
     }
