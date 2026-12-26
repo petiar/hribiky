@@ -12,6 +12,7 @@ use App\Enum\BadgeType;
 use App\Repository\MushroomRepository;
 use App\Repository\UserBadgeRepository;
 use App\Repository\UserRepository;
+use App\Service\AchievementRules;
 use App\Service\BadgeCalculatorService;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\Clock\MockClock;
@@ -40,6 +41,7 @@ class BadgeCalculatorServiceTest extends KernelTestCase
             new UserBadgeRepository($doctrine),
             new UserRepository($doctrine),
             $this->clock,
+            new AchievementRules($this->em->getConnection()),
         );
 
         foreach ([UserBadge::class, Photo::class, MushroomComment::class, Mushroom::class, User::class] as $class) {
@@ -228,8 +230,8 @@ class BadgeCalculatorServiceTest extends KernelTestCase
             fn(UserBadge $b) => $b->getType(),
             $this->em->getRepository(UserBadge::class)->findBy(['user' => $user->getId()]),
         );
-        $newYears = array_values(array_filter($types, fn(BadgeType $t) => $t->newYear() !== null));
-        usort($newYears, fn($x, $y) => $x->newYear() <=> $y->newYear());
+        $newYears = array_values(array_filter($types, fn(BadgeType $t) => $t->year() !== null));
+        usort($newYears, fn($x, $y) => $x->year() <=> $y->year());
         $this->assertSame([BadgeType::Novorocnik2027, BadgeType::Novorocnik2029], $newYears);
     }
 
@@ -246,7 +248,7 @@ class BadgeCalculatorServiceTest extends KernelTestCase
 
         $this->em->clear();
         $badges = $this->em->getRepository(UserBadge::class)->findAll();
-        $this->assertSame([], array_filter($badges, fn(UserBadge $b) => $b->getType()->newYear() !== null));
+        $this->assertSame([], array_filter($badges, fn(UserBadge $b) => $b->getType()->year() !== null));
     }
 
     // --- Command ---
