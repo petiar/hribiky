@@ -3,6 +3,7 @@
 namespace App\Controller;
 
 use App\Enum\BadgeType;
+use Psr\Clock\ClockInterface;
 use App\Repository\UserBadgeRepository;
 use App\Repository\UserRepository;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -15,6 +16,7 @@ class StaticPageController extends AbstractController
         private readonly UserRepository $repository,
         private readonly UserRepository $userRepository,
         private readonly UserBadgeRepository $userBadgeRepository,
+        private readonly ClockInterface $clock,
     )
     {}
 
@@ -59,7 +61,7 @@ class StaticPageController extends AbstractController
         return $this->render('leaderboard/index.html.twig', [
             'contributors' => $top,
             'badgesByUserId' => $this->userBadgeRepository->findGroupedByUserId($top),
-            'badgeTypes' => BadgeType::cases(),
+            'badgeTypes' => BadgeType::listed($this->clock->now()),
         ]);
     }
 }
