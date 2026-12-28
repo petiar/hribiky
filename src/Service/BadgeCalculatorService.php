@@ -34,9 +34,13 @@ class BadgeCalculatorService
      * Musí bežať AŽ PO app:count-mushrooms — víťazi sa dohľadávajú cez User::email,
      * a pre nové emaily ten riadok vytvára práve app:count-mushrooms.
      */
+    /** Úspechy udelené v aktuálnom behu (ešte nie sú v DB, findByUserAndType ich nevidí). */
+    private array $grantedThisRun = [];
+
     public function calculateAll(): int
     {
         $affected = 0;
+        $this->grantedThisRun = [];
 
         $this->entityManager->wrapInTransaction(function () use (&$affected) {
             if ($this->calculateAltitudeExtreme(BadgeType::Vyskar, 'DESC')) {
@@ -378,14 +382,13 @@ class BadgeCalculatorService
     {
         $rank = array_search($type, $tiers, true);
         foreach ($tiers as $i => $tier) {
-            $existing = $this->userBadgeRepository->findByUserAndType($user, $tier);
-            if ($existing === null) {
-                continue;
-            }
-            if ($i <= $rank) {
+            if ($i <= $rank && $this->hasAchievement($user, $tier)) {
                 return false;
             }
-            $this->entityManager->remove($existing);
+            $existing = $this->userBadgeRepository->findByUserAndType($user, $tier);
+            if ($existing !== null && $i > $rank) {
+                $this->entityManager->remove($existing);
+            }
         }
 
         return true;
@@ -455,7 +458,14 @@ class BadgeCalculatorService
             return null;
         }
 
-        return $this->userRepository->findOneBy(['email' => $email]);
+        // Bez ohľadu na veľkosť písmen a medzery, rovnako ako porovnáva MySQL (a AchievementRules).
+        return $this->userRepository->createQueryBuilder('u')
+            ->andWhere('LOWER(TRIM(u.email)) = :email')
+            ->setParameter('email', mb_strtolower(trim($email)))
+            ->orderBy('u.id', 'ASC')
+            ->setMaxResults(1)
+            ->getQuery()
+            ->getOneOrNullResult();
     }
 
     /**
@@ -510,14 +520,21 @@ class BadgeCalculatorService
         return true;
     }
 
+    private function hasAchievement(User $user, BadgeType $type): bool
+    {
+        return isset($this->grantedThisRun[$user->getId() . '|' . $type->value])
+            || $this->userBadgeRepository->findByUserAndType($user, $type) !== null;
+    }
+
     /**
      * Úspech = insert-if-absent, raz získaný sa nestráca ani keď ho niekto iný prekoná.
      */
     private function grantAchievement(BadgeType $type, User $user, ?float $value, ?Mushroom $evidence): bool
     {
-        if ($this->userBadgeRepository->findByUserAndType($user, $type) !== null) {
+        if ($this->hasAchievement($user, $type)) {
             return false;
         }
+        $this->grantedThisRun[$user->getId() . '|' . $type->value] = true;
 
         $badge = new UserBadge();
         $badge->setUser($user);
