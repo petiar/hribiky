@@ -86,6 +86,38 @@ class AchievementRulesTest extends KernelTestCase
         $this->assertHas('a@test.sk', BadgeType::Desiatkar);
     }
 
+    public function testEmailVariantsCountAsOnePerson(): void
+    {
+        // Rovnaký človek, e-mail raz s veľkými písmenami a medzerou — na produkcii (MySQL)
+        // to viedlo k duplicitnému odznaku a pádu celého prepočtu.
+        for ($i = 0; $i < 6; $i++) {
+            $this->createMushroom('a@test.sk', '2027-03-01 10:00');
+        }
+        for ($i = 0; $i < 5; $i++) {
+            $this->createMushroom(' A@Test.sk', ['2026-04-01', '2026-07-01', '2026-10-01', '2027-01-15', '2027-02-01'][$i] . ' 10:00');
+        }
+
+        $this->calculator->calculateAll();
+        $this->calculator->calculateAll();
+
+        $this->assertHas('a@test.sk', BadgeType::Desiatkar);
+        $this->assertHas('a@test.sk', BadgeType::SezonnyZberatel);
+        $this->em->clear();
+        $types = array_map(fn(UserBadge $b) => $b->getType()->value, $this->em->getRepository(UserBadge::class)->findAll());
+        $this->assertSame(array_unique($types), $types);
+    }
+
+    public function testUserEmailIsMatchedCaseInsensitively(): void
+    {
+        $this->createUser('Carol@Test.sk');
+        $mushroom = $this->createMushroom('a@test.sk', '2027-03-01 10:00');
+        $this->createReport($mushroom, 'carol@test.sk', ReportStatus::Resolved);
+
+        $this->calculator->calculateAll();
+
+        $this->assertHas('Carol@Test.sk', BadgeType::Strazca, 1.0);
+    }
+
     // --- Oblasti ---
 
     public function testHorolezecNeedsFiveRanges(): void

@@ -283,16 +283,22 @@ class AchievementRules
     private function strazca(): array
     {
         $rows = $this->connection->fetchAllAssociative(
-            "SELECT email, COUNT(*) AS cnt, MIN(mushroom_id) AS mushroom_id
-             FROM mushroom_report
+            "SELECT email, mushroom_id FROM mushroom_report
              WHERE status = 'resolved' AND email IS NOT NULL AND email <> ''
-             GROUP BY email"
+             ORDER BY created_at ASC, id ASC"
         );
 
-        return array_map(
-            fn($r) => $this->award(BadgeType::Strazca, (string) $r['email'], (int) $r['cnt'], (int) $r['mushroom_id']),
-            $rows,
-        );
+        $byEmail = [];
+        foreach ($rows as $r) {
+            $byEmail[$this->email($r['email'])][] = (int) $r['mushroom_id'];
+        }
+
+        $awards = [];
+        foreach ($byEmail as $email => $mushroomIds) {
+            $awards[] = $this->award(BadgeType::Strazca, (string) $email, count($mushroomIds), $mushroomIds[0]);
+        }
+
+        return $awards;
     }
 
     /**
@@ -377,9 +383,15 @@ class AchievementRules
         return ['at' => $at, 'local' => $at->setTimezone(new \DateTimeZone(self::LOCAL_TIMEZONE))];
     }
 
+    /**
+     * Ten istý človek môže mať e-mail zadaný rôzne (veľké písmená, medzery) — MySQL ich
+     * pri hľadaní usera aj tak zhodí na jedného, preto ich zjednotíme už tu.
+     */
     private function email(?string $email): ?string
     {
-        return $email === null || trim($email) === '' ? null : $email;
+        $email = mb_strtolower(trim((string) $email));
+
+        return $email === '' ? null : $email;
     }
 
     private function award(BadgeType $type, string $email, int|float|null $value, ?int $mushroomId): array
